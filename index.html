@@ -456,8 +456,10 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
    <div class="card">
     <h3>Напоминания</h3>
     <p class="mute" style="font-size:14px;margin-top:6px">Время подстроено под график работы — поправь, если нужно. «Добавить в календарь» создаст повторяющиеся события: уведомления придут как обычные напоминания календаря, со ссылкой на приложение.</p>
+    <div class="tip" style="margin:12px 0 4px;padding:14px 16px"><b>Самый простой способ на iPhone</b><p style="margin:6px 0 10px;font-size:14px">Готовый набор для графика 10–19 в будни: завтрак 9:30, обед 13:30, перерыв 16:00, движение 19:05 и меню на неделю в воскресенье 11:00. Открой ссылку — календарь предложит «Добавить все».</p><a class="pri sm" style="display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;padding:0 14px;min-height:40px;font-weight:700" href="https://teenvil.github.io/eda/napominaniya.ics" target="_blank" rel="noopener">Открыть напоминания в календаре</a></div>
+    <p class="f">Или собери свои: выключи лишнее, поменяй время, добавь лекарства</p>
     <div id="pf-rem"></div>
-    <button class="pri" style="margin-top:12px" data-a="ics">Добавить в календарь</button>
+    <button class="ghost" style="margin-top:12px" data-a="ics">Скачать свои напоминания</button>
     <p class="mute" id="ics-note" style="font-size:13.5px;margin-top:8px"></p>
    </div>
    <div class="card">
@@ -1132,7 +1134,7 @@ const A={
  ritfill:()=>{WOFF=1;location.hash='plan';setTimeout(autofill,0)},
  ritshop:()=>{WOFF=1;const need=weekNeed();if(!need.length){toast(weekDaysPlanned(1)?'Для меню всё уже есть или в списке':'Сначала заполни меню на следующую неделю');return}shopCount(()=>need.forEach(id=>addShop('',id)))},
  sstaple:()=>shopCount(()=>Object.values(S.pantry).filter(p=>p.staple&&p.qty<=0&&!S.shop[p.id]).forEach(p=>{if(CI[p.id])addShop('',p.id);else save('shop',p.id,{id:p.id,name:p.name,cat:p.cat,done:false})})),
- ics:async()=>{const t=buildIcs();if(!t){toast('Включи хотя бы одно напоминание со временем');return}const ok=await saveFile('napominaniya-eda.ics',t,'text/calendar');$('#ics-note').textContent=ok?'Файл сохранён. На iPhone открой его (в «Файлах» → «Загрузки» или прямо из браузера) и нажми «Добавить все». Если потом поменяешь время — сначала удали старые события в Календаре.':'Не получилось сохранить файл. Попробуй ещё раз.'},
+ ics:async()=>{const t=buildIcs();if(!t){toast('Включи хотя бы одно напоминание со временем');return}const ok=await saveFile('napominaniya-eda.ics',t,'text/calendar');$('#ics-note').textContent=ok?'Файл сохранён. На iPhone календарь не открывает такие файлы из «Загрузок», поэтому: «Файлы» → «Загрузки» → нажми и удерживай файл → «Поделиться» → «Почта» → отправь себе. В письме нажми на файл → «Добавить все». На компьютере (Mac) просто открой файл двойным щелчком.':'Не получилось сохранить файл. Попробуй ещё раз.'},
  rfedit:x=>rfOpen(S.recipes[x]),
  rfdel:x=>{const old=S.recipes[x];save('recipes',x,null);toast('Рецепт удалён','Вернуть',()=>save('recipes',x,old))},
  rfclose:()=>{RF=null;$('#rform').hidden=true},

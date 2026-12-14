@@ -256,6 +256,20 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
 .sheet .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #rf-ings button::after{content:"  ✕";opacity:.55}
 #rf-ings button.ex{background:var(--card);border:1.5px dashed var(--line)}
+
+.streak{margin:12px 4px 0;font-size:14.5px;color:var(--mute)}
+.streak b{color:var(--ink)}
+.star{background:none;min-height:36px;width:30px;padding:0;color:var(--line);font-size:19px;flex:none}
+.star.on{color:#e3b04b}
+.rit{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lzr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--sh);margin-top:10px}
+.lzr div{flex:1}
+.lzr b{display:block;line-height:1.3}
+.lzr span{font-size:13px;color:var(--mute)}
+.sheet .mh h2{flex:1}
+.sheet .mh .x{flex:none}
+.hsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hsug button{min-height:36px;font-size:13.5px;background:var(--sunk);border-radius:999px;font-weight:600}
 @media(min-width:761px){.sheet{align-items:center}.sheetc{border-radius:26px}}
 @media(max-width:860px){.g3{grid-template-columns:1fr}}
 @media(max-width:760px){
@@ -306,6 +320,7 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
  <div class="hero band"><div class="wrap" id="t-hero"></div></div>
  <div class="wrap">
   <div class="rings" id="t-rings"></div>
+  <p class="streak" id="t-streak"></p>
   <div id="t-onb"></div>
   <div class="hd"><h2>Три приёма пищи</h2><button class="link" data-a="go" data-x="plan">Меню на неделю →</button></div>
   <div class="grid g3" id="t-meals"></div>
@@ -315,6 +330,7 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
     <div class="mh"><h3>Лекарства и привычки</h3><button class="sm ghost" data-a="hedit">Изменить</button></div>
     <div id="t-hab"></div>
     <form class="add" id="h-form" hidden><input id="h-in" placeholder="Новая привычка" autocomplete="off"><button class="pri">Добавить</button></form>
+    <div class="hsug" id="h-sug"></div>
    </div>
    <div class="card">
     <h3>Последние 7 дней</h3>
@@ -438,6 +454,13 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
     <div class="chips" id="pf-days"></div>
    </div>
    <div class="card">
+    <h3>Напоминания</h3>
+    <p class="mute" style="font-size:14px;margin-top:6px">Время подстроено под график работы — поправь, если нужно. «Добавить в календарь» создаст повторяющиеся события: уведомления придут как обычные напоминания календаря, со ссылкой на приложение.</p>
+    <div id="pf-rem"></div>
+    <button class="pri" style="margin-top:12px" data-a="ics">Добавить в календарь</button>
+    <p class="mute" id="ics-note" style="font-size:13.5px;margin-top:8px"></p>
+   </div>
+   <div class="card">
     <h3>Поставить на iPhone</h3>
     <ol>
      <li>Открой ссылку на приложение в Safari.</li>
@@ -455,6 +478,11 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
 <div class="wrap"><footer id="foot">Данные хранятся только на этом устройстве.</footer></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="lazy" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="lz-t"><div class="sheetc">
+ <div class="mh"><h2 id="lz-t">Нет сил — это нормально</h2><button class="x" data-a="lzclose" aria-label="Закрыть">✕</button></div>
+ <p class="mute">Ничего не выбираем и не готовим. Вот самое простое прямо сейчас.</p>
+ <div id="lz-body"></div>
+</div></div>
 <div id="rform" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rf-title"><div class="sheetc">
  <div class="mh"><h2 id="rf-title">Свой рецепт</h2><button class="x" data-a="rfclose" aria-label="Закрыть">✕</button></div>
  <label class="f">Название<input id="rf-n" placeholder="Например: мамины голубцы" autocomplete="off"></label>
@@ -518,6 +546,9 @@ const R=[
 ];
 const TAGN={nocook:'без готовки',iron:'железо',prep:'впрок',quick:'до 10 мин',mine:'мой рецепт'};
 const RR=()=>[...R,...Object.values(S.recipes||{})];
+const APP_URL='https://teenvil.github.io/eda/';
+const SUGG_H=['Стакан воды после каждого созвона','10 минут движения сразу после работы','Бутылка воды на рабочем столе','Обед — не за компьютером','Таблетки — у кровати со стаканом воды','Выйти на улицу хотя бы на 10 минут'];
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
 
 const SW=[
 {n:'Запечённое яблоко с творогом и корицей',need:['apple','tvorog'],t:15,d:'Вырежи серединку, наполни творогом, 12 минут в микроволновке или 20 в духовке.'},
@@ -618,6 +649,7 @@ function switchFamily(){
 async function connect(){
  if(!window.claude?.use)return;
  try{const sample=await claude.use('sample');if(sample){window._sample=sample;$('#aiBtn').hidden=false}}catch(e){}
+ try{const dl=await claude.use('downloads');if(dl)window._dl=dl}catch(e){}
  try{
   const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!d||!u)return;
@@ -671,6 +703,13 @@ const blankDay=k=>({date:k,meals:{b:{},l:{},d:{}},water:0,move:0,steps:0,wk:[],h
 const day=(k=dkey())=>S.days['d'+k]||blankDay(k);
 function setDayK(k,fn){const d=JSON.parse(JSON.stringify(day(k)));d.meals=d.meals||{b:{},l:{},d:{}};fn(d);save('days','d'+d.date,d);if(k===dkey())pushToday()}
 const setDay=fn=>setDayK(dkey(),fn);
+function mealNow(){const p=pf(),n=new Date(),h=n.getHours()+n.getMinutes()/60,ws=hm(p.ws),we=hm(p.we),mid=(ws+we)/2;
+ if(!(p.days||[]).includes(n.getDay()))return h<12?'b':h<17?'l':'d';return h<mid-1.5?'b':h<we?'l':'d'}
+function streak(test){let n=0;const d=new Date();if(!test(day(dkey(d))))d.setDate(d.getDate()-1);for(let i=0;i<90;i++){const dd=S.days['d'+dkey(d)];if(!dd||!test(dd))break;n++;d.setDate(d.getDate()-1)}return n}
+async function saveFile(name,text,type){
+ if(window._dl){try{await window._dl.save({filename:name,data:new Blob([text],{type})});return true}catch(e){try{await window._dl.save({filename:name,data:text});return true}catch(e2){return false}}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}catch(e){return false}
+}
 const habits=()=>S.cfg.main?.habits||DEF_H;
 const saveMain=patch=>save('cfg','main',{...(S.cfg.main||{}),id:'main',...patch});
 const saveProf=patch=>save('cfg','profile',{...(S.cfg.profile||{}),id:'profile',...patch});
@@ -717,13 +756,16 @@ function rToday(){
  const gm=+p.goalMove||15,gw=Math.min(16,Math.max(1,+p.goalWater||8)),gs=+p.goalSteps||0;
  const hr=new Date().getHours(),greet=hr<5?'Доброй ночи':hr<12?'Доброе утро':hr<18?'Добрый день':'Добрый вечер';
  const dt=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
- $('#t-hero').innerHTML=`<div class="hgrid"><div class="hl"><p class="date">${esc(dt[0].toUpperCase()+dt.slice(1))}</p><h1>${greet}${p.name?', '+esc(p.name):''}</h1></div><div class="hp">${plateSvg(d)}</div><div class="nowc"><p>${t}</p><div class="btns">${b}</div></div></div>`;
+ $('#t-hero').innerHTML=`<div class="hgrid"><div class="hl"><p class="date">${esc(dt[0].toUpperCase()+dt.slice(1))}</p><h1>${greet}${p.name?', '+esc(p.name):''}</h1></div><div class="hp">${plateSvg(d)}</div><div class="nowc"><p>${t}</p><div class="btns">${b}<button class="alt" data-a="lazy">Нет сил</button></div></div></div>`;
  const eaten=MEALS.filter(([m])=>d.meals?.[m]?.e).length;
  const ring=(v,max,col)=>{const r=22,c=2*Math.PI*r,f=Math.min(1,max?v/max:0);return `<svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="7"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 27 27)"/></svg>`};
  $('#t-rings').innerHTML=`<button class="ring" data-a="scrollmeals">${ring(eaten,3,'var(--tom)')}<div><b>${eaten} из 3</b><span>приёма пищи</span></div></button>
  <button class="ring" data-a="water" data-x="${(d.water||0)+1}" aria-label="Добавить стакан воды">${ring(d.water||0,gw,'var(--sky)')}<div><b>${d.water||0} из ${gw}</b><span>воды · нажми +1</span></div></button>
  <button class="ring" data-a="go" data-x="move">${ring(d.move||0,gm,'var(--leaf)')}<div><b>${d.move||0} из ${gm}</b><span>минут движения</span></div></button>`;
- $('#t-onb').innerHTML=S.cfg.profile?'':`<div class="tip" style="margin-top:20px"><h3>Заполни профиль — 2 минуты</h3><p style="margin-top:8px">Цели, лекарства, что ты не ешь и график работы. Тогда подсказки и рецепты подстроятся под тебя.</p><button class="pri" data-a="go" data-x="profile">Открыть профиль</button></div>`;
+ {const f=streak(x=>MEALS.filter(([m])=>x.meals?.[m]?.e).length>=2),mv=streak(x=>(x.move||0)>=5);
+  $('#t-streak').innerHTML=f||mv?`Серия: <b>${f} ${plural(f,'день','дня','дней')}</b> с нормальной едой · <b>${mv} ${plural(mv,'день','дня','дней')}</b> с движением`:'Начни серию: два нормальных приёма пищи и 5 минут движения сегодня.'}
+ const wd=new Date().getDay(),ritual=(wd===6||wd===0)?(()=>{const n=weekDaysPlanned(1);return `<div class="tip" style="margin-top:20px"><h3>Воскресные 10 минут — и вся неделя решена</h3><p style="margin-top:8px">Заполни меню на следующую неделю, докупи недостающее одним списком. В меню уже ${n} из 21.</p><div class="rit"><button class="pri" data-a="ritfill">1. Заполнить меню</button><button class="soft" data-a="ritshop">2. Докупить</button><button class="ghost" data-a="go" data-x="shop">3. Список покупок</button></div></div>`})():'';
+ $('#t-onb').innerHTML=ritual+(S.cfg.profile?'':`<div class="tip" style="margin-top:20px"><h3>Заполни профиль — 2 минуты</h3><p style="margin-top:8px">Цели, лекарства, что ты не ешь и график работы. Тогда подсказки и рецепты подстроятся под тебя.</p><button class="pri" data-a="go" data-x="profile">Открыть профиль</button></div>`);
  $('#t-meals').innerHTML=MEALS.map(([k,lab])=>{
   const m=d.meals?.[k]||{},r=RR().find(x=>x.id===m.r);
   return `<article class="meal ${m.e?'done':''}"><button class="eat" data-a="eat" data-x="${k}" aria-pressed="${!!m.e}" aria-label="${lab}: ${m.e?'съедено':'отметить, что съедено'}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="mb">
@@ -740,6 +782,7 @@ function rToday(){
  const meds=(p.meds||[]).map((m,i)=>`<div class="hab"><input type="checkbox" id="hb-m${i}" data-a="hab" data-x="m${i}" ${d.hab?.['m'+i]?'checked':''}><label for="hb-m${i}"><span class="med">Лекарство${m.t?' · '+esc(m.t):''}</span><br>${esc(m.n)}</label></div>`).join('');
  $('#t-hab').innerHTML=meds+habits().map(h=>`<div class="hab"><input type="checkbox" id="hb-${esc(h.id)}" data-a="hab" data-x="${esc(h.id)}" ${d.hab?.[h.id]?'checked':''}><label for="hb-${esc(h.id)}">${esc(h.n)}</label>${hEdit?`<button class="x" data-a="hdel" data-x="${esc(h.id)}" aria-label="Удалить">✕</button>`:''}</div>`).join('');
  $('#h-form').hidden=!hEdit;
+ {const have=new Set(habits().map(h=>h.n));$('#h-sug').innerHTML=hEdit?SUGG_H.map((n,i)=>have.has(n)?'':`<button data-a="hadd" data-x="${i}">+ ${esc(n)}</button>`).join(''):''}
  let wk='';
  for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dkey(dt),dd=S.days['d'+k];const e=MEALS.filter(([m])=>dd?.meals?.[m]?.e).length;const mv=dd?.move||0;
   wk+=`<div><div class="mv" title="${mv} мин"><i style="height:${Math.min(100,mv/Math.max(gm,1)*100)}%"></i></div><div class="dots">${[0,1,2].map(j=>`<i class="${j<e?'on':''}"></i>`).join('')}</div><div class="wd ${i?'':'today'}">${WDN[dt.getDay()].toLowerCase()}</div></div>`}
@@ -782,6 +825,7 @@ function rCook(){
 
 // ---------- Меню на неделю ----------
 const weekDays=off=>{const m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7)+7*off);return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d})};
+function weekDaysPlanned(off){let n=0;weekDays(off).forEach(dt=>{const d=day(dkey(dt));MEALS.forEach(([m])=>{if(d.meals?.[m]?.r)n++})});return n}
 function weekNeed(){const tk=dkey(),need=new Set();weekDays(WOFF).forEach(dt=>{const k=dkey(dt),d=day(k);if(k<tk)return;MEALS.forEach(([m])=>{const s=d.meals?.[m]||{},r=RR().find(x=>x.id===s.r);if(r&&!s.e)missing(r).forEach(g=>{const o=opts(g);if(o.length&&!S.shop[o[0]])need.add(o[0])})})});return [...need]}
 function rPlan(){
  const days=weekDays(WOFF),tk=dkey(),fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
@@ -816,10 +860,10 @@ function autofill(){
 const step=u=>u==='г'?100:1;
 const famLine=()=>FAM.doc?` Это общий список семьи «${esc(FAM.doc.name)}».`:'';
 function rPantry(){
- $('#p-sub').innerHTML='Отмечай продукты и примерное количество — по ним подбираются рецепты. Закончилось — нажми «в покупки».'+famLine();
+ $('#p-sub').innerHTML='Отмечай продукты и примерное количество — по ним подбираются рецепты. ★ — «покупаю всегда»: как закончится, само попадёт в покупки.'+famLine();
  const items=Object.values(S.pantry);
  const by={};items.forEach(p=>(by[p.cat||'other']=by[p.cat||'other']||[]).push(p));
- $('#p-list').innerHTML=items.length?CORDER.filter(c=>by[c]).map(c=>`<h3>${CATS[c]}</h3><div class="lst">${by[c].sort((a,b)=>String(a.name).localeCompare(b.name,'ru')).map(p=>`<div class="pr ${p.qty>0?'':'zero'}"><span class="nm">${esc(p.name)}</span>${p.qty>0?'':`<button class="sm ghost" data-a="pbuy" data-x="${esc(p.id)}">В покупки</button>`}<div class="qty"><button data-a="pdec" data-x="${esc(p.id)}" aria-label="Меньше">−</button><span>${esc(p.qty)} ${esc(p.unit||'шт')}</span><button data-a="pinc" data-x="${esc(p.id)}" aria-label="Больше">+</button></div><button class="x" data-a="pdel" data-x="${esc(p.id)}" aria-label="Убрать">✕</button></div>`).join('')}</div>`).join(''):`<div class="empty sec" style="margin-top:14px"><h3>Пока пусто</h3><p class="mute" style="margin-top:8px">Добавь продукты через поле выше или из быстрого списка.</p></div>`;
+ $('#p-list').innerHTML=items.length?CORDER.filter(c=>by[c]).map(c=>`<h3>${CATS[c]}</h3><div class="lst">${by[c].sort((a,b)=>String(a.name).localeCompare(b.name,'ru')).map(p=>`<div class="pr ${p.qty>0?'':'zero'}"><button class="star ${p.staple?'on':''}" data-a="pstar" data-x="${esc(p.id)}" aria-pressed="${!!p.staple}" aria-label="Покупаю всегда: ${esc(p.name)}">★</button><span class="nm">${esc(p.name)}</span>${p.qty>0?'':`<button class="sm ghost" data-a="pbuy" data-x="${esc(p.id)}">В покупки</button>`}<div class="qty"><button data-a="pdec" data-x="${esc(p.id)}" aria-label="Меньше">−</button><span>${esc(p.qty)} ${esc(p.unit||'шт')}</span><button data-a="pinc" data-x="${esc(p.id)}" aria-label="Больше">+</button></div><button class="x" data-a="pdel" data-x="${esc(p.id)}" aria-label="Убрать">✕</button></div>`).join('')}</div>`).join(''):`<div class="empty sec" style="margin-top:14px"><h3>Пока пусто</h3><p class="mute" style="margin-top:8px">Добавь продукты через поле выше или из быстрого списка.</p></div>`;
  const q=C.filter(c=>!S.pantry[c[0]]&&!DIS.has(c[0]));
  $('#p-quick').innerHTML=CORDER.filter(cat=>q.some(c=>c[2]===cat)).map(cat=>`<h3 style="margin:14px 0 4px;font-size:15px">${CATS[cat]}</h3><div class="quick">${q.filter(c=>c[2]===cat).map(c=>`<button data-a="pq" data-x="${c[0]}">+ ${esc(c[1])}</button>`).join('')}</div>`).join('')||'<p class="mute">Всё из списка уже добавлено.</p>';
 }
@@ -844,7 +888,7 @@ function rShop(){
  const b=$('#shopBdg');const left=items.length-done;b.hidden=!left;b.textContent=left;
  if(cur!=='shop')return;
  $('#s-sub').innerHTML='Отмечай купленное, потом одной кнопкой переноси всё в «Дома».'+famLine();
- $('#s-act').innerHTML=`${done?`<button class="pri" data-a="smove">Купленное — в «Дома» (${done})</button>`:''}<button class="ghost" data-a="sbase">Базовый набор от диетолога</button>${items.length?`<button class="ghost" data-a="scopy">Скопировать список</button>`:''}`;
+ $('#s-act').innerHTML=`${done?`<button class="pri" data-a="smove">Купленное — в «Дома» (${done})</button>`:''}${Object.values(S.pantry).some(p=>p.staple&&p.qty<=0&&!S.shop[p.id])?`<button class="soft" data-a="sstaple">Закончившиеся постоянные</button>`:''}<button class="ghost" data-a="sbase">Базовый набор от диетолога</button>${items.length?`<button class="ghost" data-a="scopy">Скопировать список</button>`:''}`;
  const by={};items.forEach(s=>(by[s.cat||'other']=by[s.cat||'other']||[]).push(s));
  $('#s-list').innerHTML=items.length?CORDER.filter(c=>by[c]).map(c=>`<h3>${CATS[c]}</h3><div class="lst">${by[c].sort((a,b)=>a.done-b.done||String(a.name).localeCompare(b.name,'ru')).map(s=>`<div class="sr ${s.done?'done':''}"><input type="checkbox" id="sh-${esc(s.id)}" data-a="sdone" data-x="${esc(s.id)}" ${s.done?'checked':''}><label for="sh-${esc(s.id)}">${esc(s.name)}</label><button class="x" data-a="sdel" data-x="${esc(s.id)}" aria-label="Удалить">✕</button></div>`).join('')}</div>`).join(''):`<div class="empty sec" style="margin-top:14px"><h3>Список пуст</h3><p class="mute" style="margin-top:8px">Добавляй вручную, из рецептов («Недостающее в покупки») или из «Дома», когда что-то закончилось.</p></div>`;
 }
@@ -889,7 +933,29 @@ function rProfile(){
  const dis=new Set(p.dis||[]);
  $('#pf-dis').innerHTML=['prot','veg','fruit','carb','fat','sweet'].map(cat=>`<p class="mute" style="font-size:13px;margin:10px 0 0">${CATS[cat]}</p><div class="chips no" style="margin:6px 0">${C.filter(c=>c[2]===cat).map(c=>`<button class="sm" data-a="dis" data-x="${c[0]}" aria-pressed="${dis.has(c[0])}">${esc(c[1])}</button>`).join('')}</div>`).join('');
  $('#pf-days').innerHTML=[1,2,3,4,5,6,0].map(n=>`<button class="sm" data-a="pday" data-x="${n}" aria-pressed="${(p.days||[]).includes(n)}">${WDN[n]}</button>`).join('');
+ rRem();
  rFam();
+}
+function remList(p){
+ const fmt=h=>{h=Math.max(0,Math.min(23.9,h));const m=Math.round((h%1)*60);return pad(Math.floor(h)+(m===60?1:0))+':'+pad(m===60?0:m)};
+ const ws=hm(p.ws),we=hm(p.we),mid=(ws+we)/2,o=p.rem||{};
+ const base=[{id:'b',n:'Завтрак — что-то за 5 минут',t:fmt(ws-.5),d:'work',on:true},{id:'l',n:'Обед: полноценная тарелка, не чай с печеньем',t:fmt(mid-1),d:'work',on:true},{id:'br',n:'Встань из-за стола на 5 минут и попей воды',t:fmt(we-3),d:'work',on:true},{id:'mv',n:'10 минут движения, пока не на диване',t:fmt(we+1/12),d:'work',on:true},{id:'dn',n:'Ужин: что приготовить?',t:fmt(we+1),d:'work',on:false},{id:'wk',n:'Меню на неделю и покупки — 10 минут',t:'11:00',d:'sun',on:true},
+  ...(p.meds||[]).map((m,i)=>({id:'m'+i,n:'Лекарство: '+m.n,t:m.t||'',d:'all',on:!!m.t}))];
+ return base.map(r=>({...r,...(o[r.id]||{})}));
+}
+const DLAB={work:'в рабочие дни',sun:'по воскресеньям',all:'каждый день'};
+function rRem(){
+ const el=$('#pf-rem');if(el.contains(document.activeElement))return;
+ el.innerHTML=remList(pf()).map(r=>`<div class="hab"><input type="checkbox" id="rm-${r.id}" data-c="remon" data-x="${r.id}" ${r.on?'checked':''}><label for="rm-${r.id}">${esc(r.n)}<br><span class="mute" style="font-size:13px;font-weight:500">${DLAB[r.d]}</span></label><input type="time" data-c="remt" data-x="${r.id}" value="${esc(r.t)}" aria-label="Время: ${esc(r.n)}" style="width:112px;min-height:42px;flex:none"></div>`).join('');
+}
+function buildIcs(){
+ const p=pf(),list=remList(p).filter(r=>r.on&&/^\d\d:\d\d$/.test(r.t));if(!list.length)return null;
+ const BD=['SU','MO','TU','WE','TH','FR','SA'],tx=x=>String(x).replace(/([\\,;])/g,'\\$1');
+ const now=new Date(),stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),d0=dkey(now).replace(/-/g,'');
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Eda i dvizhenie//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+ list.forEach(r=>{const days=r.d==='work'?(p.days||[1,2,3,4,5]):r.d==='sun'?[0]:[0,1,2,3,4,5,6];if(!days.length)return;
+  L.push('BEGIN:VEVENT','UID:eda-'+r.id+'@eda-i-dvizhenie','DTSTAMP:'+stamp,'DTSTART:'+d0+'T'+r.t.replace(':','')+'00','DURATION:PT10M','RRULE:FREQ=WEEKLY;BYDAY='+days.map(x=>BD[x]).join(','),'SUMMARY:'+tx(r.n),'DESCRIPTION:'+tx('Открыть приложение: '+APP_URL),'URL:'+APP_URL,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx(r.n),'TRIGGER:PT0M','END:VALARM','END:VEVENT')});
+ L.push('END:VCALENDAR');return L.join('\r\n');
 }
 function rFam(){
  const el=$('#fam');if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&document.activeElement.type!=='checkbox')return;
@@ -975,6 +1041,16 @@ let toastT=null,toastFn=null;
 function toast(msg,label,fn){const el=$('#toast');toastFn=fn||null;el.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;el.appendChild(sp);if(label&&fn){const b=document.createElement('button');b.textContent=label;b.dataset.a='toastgo';el.appendChild(b)}el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3200)}
 const shopCount=f=>{const before=Object.keys(S.shop).length;f();const n=Object.keys(S.shop).length-before;toast(n?`Добавлено в покупки: ${n}`:'Это уже есть в списке покупок','Открыть',()=>{location.hash='shop'})};
 
+// ---------- нет сил ----------
+function lazyOpen(){
+ const m=mealNow(),lab=MEALS.find(x=>x[0]===m)[1].toLowerCase();
+ const list=RR().filter(r=>!blocked(r)&&r.m.includes(m)&&!missing(r).length).sort((a,b)=>((b.tags||[]).includes('nocook')-(a.tags||[]).includes('nocook'))||a.t-b.t).slice(0,3);
+ $('#lz-body').innerHTML=`<h3 style="margin-top:14px">Поесть — ${esc(lab)}</h3>`+(list.length?list.map(r=>`<div class="lzr"><div><b>${esc(r.n)}</b><span>${r.t} мин${(r.tags||[]).includes('nocook')?' · без готовки':''}</span></div><button class="sm pri" data-a="lzpick" data-x="${esc(r.id)}:${m}">Это</button></div>`).join(''):`<div class="lzr"><div><b>Творог или йогурт с фруктом, хлеб с сыром, варёное яйцо</b><span>Отметь продукты в «Дома» — буду предлагать точнее</span></div></div>`)+
+ `<h3 style="margin-top:18px">Подвигаться — 5 минут</h3><div class="lzr"><div><b>Перерыв от стола</b><span>Можно в домашней одежде, без коврика</span></div><button class="sm pri" data-a="lzmove">Начать</button></div>`+
+ `<p class="mute" style="margin-top:16px;font-size:14px">Хочется сладкого? Сначала что-то из списка выше — потом можно и десерт.</p>`;
+ $('#lazy').hidden=false;
+}
+
 // ---------- свои рецепты ----------
 let RF=null;
 const ingFromText=t=>{t=String(t).trim();if(!t)return null;const c=C.find(c=>c[1].toLowerCase()===t.toLowerCase());if(c)return{id:c[0]};
@@ -1005,7 +1081,7 @@ function rfSave(){
  const isNew=!RF.id;RF=null;$('#rform').hidden=true;save('recipes',id,r);
  toast(isNew?'Рецепт сохранён':'Рецепт обновлён','Показать',()=>{F={meal:'all',tag:'mine'};location.hash='cook';render()});
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rform').hidden){RF=null;$('#rform').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#rform').hidden){RF=null;$('#rform').hidden=true}if(!$('#lazy').hidden)$('#lazy').hidden=true});
 
 // ---------- действия ----------
 const A={
@@ -1030,7 +1106,8 @@ const A={
  aibuy:()=>{shopCount(()=>(window._aiMiss||[]).forEach(n=>addShop(n)))},
  pq:x=>{addPantry(CI[x].n);toast('Добавлено: '+CI[x].n)},
  pinc:x=>{const p=S.pantry[x];save('pantry',x,{...p,qty:p.qty+step(p.unit)})},
- pdec:x=>{const p=S.pantry[x];save('pantry',x,{...p,qty:Math.max(0,p.qty-step(p.unit))})},
+ pdec:x=>{const p=S.pantry[x],q=Math.max(0,p.qty-step(p.unit));save('pantry',x,{...p,qty:q});if(q===0&&p.qty>0&&p.staple&&!S.shop[x]){if(CI[x])addShop('',x);else save('shop',x,{id:x,name:p.name,cat:p.cat,done:false});toast('Закончилось — добавлено в покупки','Открыть',()=>{location.hash='shop'})}},
+ pstar:x=>{const p=S.pantry[x];save('pantry',x,{...p,staple:!p.staple});if(!p.staple)toast('Теперь «покупаю всегда»: закончится — попадёт в покупки')},
  pdel:x=>save('pantry',x,null),
  pbuy:x=>{const p=S.pantry[x];shopCount(()=>{if(CI[x])addShop('',x);else if(!S.shop[x])save('shop',x,{id:x,name:p.name,cat:p.cat,done:false})})},
  sdone:x=>save('shop',x,{...S.shop[x],done:!S.shop[x].done}),
@@ -1047,6 +1124,15 @@ const A={
  wclose:()=>{P=null;drawP()},
  ai:()=>ai(),
  rfnew:()=>rfOpen(null),
+ lazy:()=>lazyOpen(),
+ lzclose:()=>{$('#lazy').hidden=true},
+ lzpick:x=>{const [rid,m]=x.split(':');const r=RR().find(r=>r.id===rid);$('#lazy').hidden=true;setDay(d=>{d.meals[m]={...(d.meals[m]||{}),r:rid,pl:Object.fromEntries([...r.p].map(s=>[s,true]))}});toast('Записано на '+MEALS.find(z=>z[0]===m)[1].toLowerCase()+' — отметь, когда поешь')},
+ lzmove:()=>{$('#lazy').hidden=true;A.wstart('w5')},
+ hadd:x=>saveMain({habits:[...habits(),{id:'h'+Date.now(),n:SUGG_H[+x]}]}),
+ ritfill:()=>{WOFF=1;location.hash='plan';setTimeout(autofill,0)},
+ ritshop:()=>{WOFF=1;const need=weekNeed();if(!need.length){toast(weekDaysPlanned(1)?'Для меню всё уже есть или в списке':'Сначала заполни меню на следующую неделю');return}shopCount(()=>need.forEach(id=>addShop('',id)))},
+ sstaple:()=>shopCount(()=>Object.values(S.pantry).filter(p=>p.staple&&p.qty<=0&&!S.shop[p.id]).forEach(p=>{if(CI[p.id])addShop('',p.id);else save('shop',p.id,{id:p.id,name:p.name,cat:p.cat,done:false})})),
+ ics:async()=>{const t=buildIcs();if(!t){toast('Включи хотя бы одно напоминание со временем');return}const ok=await saveFile('napominaniya-eda.ics',t,'text/calendar');$('#ics-note').textContent=ok?'Файл сохранён. На iPhone открой его (в «Файлах» → «Загрузки» или прямо из браузера) и нажми «Добавить все». Если потом поменяешь время — сначала удали старые события в Календаре.':'Не получилось сохранить файл. Попробуй ещё раз.'},
  rfedit:x=>rfOpen(S.recipes[x]),
  rfdel:x=>{const old=S.recipes[x];save('recipes',x,null);toast('Рецепт удалён','Вернуть',()=>save('recipes',x,old))},
  rfclose:()=>{RF=null;$('#rform').hidden=true},
@@ -1077,6 +1163,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.f){const f=t.dataset.f;let v=t.type==='checkbox'?t.checked:t.value;if(t.type==='number')v=v===''?'':+v;saveProf({[f]:v})}
+ else if(t.dataset.c==='remon'||t.dataset.c==='remt'){const r={...(pf().rem||{})},id=t.dataset.x;r[id]={...(r[id]||{}),[t.dataset.c==='remon'?'on':'t']:t.dataset.c==='remon'?t.checked:t.value};saveProf({rem:r})}
  else if(t.dataset.c==='steps')setDay(d=>{d.steps=Math.max(0,parseInt(t.value)||0)});
  else if(t.dataset.c==='shareDay'){saveProf({shareDay:t.checked});pushToday()}
 });

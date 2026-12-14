@@ -246,6 +246,17 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
 .slot .add{background:none;color:var(--tomd);padding:0;min-height:40px;font-weight:700;font-size:14.5px;flex:1;text-align:left}
 .rep{display:inline;background:none;color:var(--leafd);padding:0;min-height:0;font-size:13px;font-weight:700;margin-left:2px;text-decoration:underline;text-underline-offset:2px}
 .hd .link{font-size:15px}
+
+.t-mine{background:light-dark(#ece6fa,#2c2640);color:light-dark(#5a479b,#c9bcf5)}
+.ing li.ex{background:var(--sunk);color:var(--mute)}
+.sheet{position:fixed;inset:0;z-index:35;background:rgba(40,25,20,.35);display:flex;align-items:flex-end;justify-content:center}
+.sheetc{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+.sheet .chips{flex-wrap:wrap;overflow:visible;margin:8px 0 0}
+.sheet .chips button{box-shadow:none;background:var(--sunk)}
+.sheet .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#rf-ings button::after{content:"  ✕";opacity:.55}
+#rf-ings button.ex{background:var(--card);border:1.5px dashed var(--line)}
+@media(min-width:761px){.sheet{align-items:center}.sheetc{border-radius:26px}}
 @media(max-width:860px){.g3{grid-template-columns:1fr}}
 @media(max-width:760px){
  header.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
@@ -322,6 +333,7 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
   <div id="c-pick"></div>
   <div class="chips" id="c-meal"></div>
   <div class="chips" id="c-tag"></div>
+  <button class="soft" data-a="rfnew" style="margin:4px 8px 6px 0">+ Свой рецепт</button>
   <button class="pri" id="aiBtn" data-a="ai" hidden>Придумать блюдо из того, что есть (Claude)</button>
   <div class="ai" id="c-ai" hidden></div>
   <div id="c-list"></div>
@@ -443,6 +455,20 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:14px}
 <div class="wrap"><footer id="foot">Данные хранятся только на этом устройстве.</footer></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="rform" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rf-title"><div class="sheetc">
+ <div class="mh"><h2 id="rf-title">Свой рецепт</h2><button class="x" data-a="rfclose" aria-label="Закрыть">✕</button></div>
+ <label class="f">Название<input id="rf-n" placeholder="Например: мамины голубцы" autocomplete="off"></label>
+ <p class="f">Для какого приёма пищи</p><div class="chips" id="rf-m"></div>
+ <label class="f">Сколько минут готовить<input id="rf-t" type="number" inputmode="numeric" placeholder="15"></label>
+ <p class="f">Ингредиенты. Выбирай из подсказок — тогда приложение будет знать, есть ли они дома</p>
+ <form class="add" id="rf-ingf"><input id="rf-ing" list="catList" placeholder="Например: гречка" autocomplete="off"><button class="pri" aria-label="Добавить ингредиент">+</button></form>
+ <div class="chips" id="rf-ings"></div>
+ <p class="f">Что получится на тарелке</p><div class="chips" id="rf-p"></div>
+ <p class="f">Метки</p><div class="chips" id="rf-tg"></div>
+ <label class="f">Как готовить — каждый шаг с новой строки<textarea id="rf-st" placeholder="Обжарить лук&#10;Добавить остальное и тушить 15 минут"></textarea></label>
+ <p class="mute" id="rf-err" style="margin-top:10px"></p>
+ <div class="row" style="margin-top:8px"><button class="pri" data-a="rfsave">Сохранить</button><button class="ghost" data-a="rfclose">Отмена</button></div>
+</div></div>
 <div id="player" hidden role="dialog" aria-label="Тренировка"></div>
 <datalist id="catList"></datalist>
 
@@ -490,7 +516,8 @@ const R=[
 {id:'r22',n:'Курица с овощами на сковороде за 15 минут',m:'d',t:15,need:['chicken|beef|turkey','frozen_veg|pepper|broccoli|zucchini'],opt:['rice','buckwheat','ready_grain'],tags:['iron'],p:'vpc',st:['Обжарь овощи на сильном огне 7–8 минут.','Добавь нарезанное мясо, прогрей ещё 5 минут.','Подавай с готовой крупой.']},
 {id:'r23',n:'Картофель из духовки, курица и капустный салат',m:'d',t:40,need:['potato','chicken','cabbage|salad_mix'],opt:['oil','greens'],tags:[],p:'vpc',st:['Запеки дольки картофеля при 200° 30 минут.','Нашинкуй капусту, помни с солью и маслом.','Добавь разогретую курицу.']}
 ];
-const TAGN={nocook:'без готовки',iron:'железо',prep:'впрок',quick:'до 10 мин'};
+const TAGN={nocook:'без готовки',iron:'железо',prep:'впрок',quick:'до 10 мин',mine:'мой рецепт'};
+const RR=()=>[...R,...Object.values(S.recipes||{})];
 
 const SW=[
 {n:'Запечённое яблоко с творогом и корицей',need:['apple','tvorog'],t:15,d:'Вырежи серединку, наполни творогом, 12 минут в микроволновке или 20 в духовке.'},
@@ -537,7 +564,7 @@ const DEFP={name:'',height:'',goalMove:15,goalWater:8,goalSteps:6000,knees:true,
 const WDN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
 // ---------- хранилище ----------
-const S={pantry:{},shop:{},days:{},cfg:{},weights:{}};
+const S={pantry:{},shop:{},days:{},cfg:{},weights:{},recipes:{}};
 const LSK='edaDvizh1';
 try{const o=JSON.parse(localStorage.getItem(LSK)||'null');if(o)for(const k in S)if(o[k])S[k]=o[k]}catch(e){}
 let db=null,U=null,UID=null,base='';const pend={};
@@ -597,7 +624,7 @@ async function connect(){
   const id=await u.id();if(!id)return;
   db=d;U=u;UID=id;base='data/users/'+id+'/lists/';
   foot('Данные сохраняются в твоём аккаунте: на телефоне и компьютере одно и то же.');
-  sub('cfg');sub('days',r=>{const c=new Date();c.setDate(c.getDate()-14);return r.where('date','>=',dkey(c))});sub('weights',r=>r.orderBy('date','desc').limit(60));
+  sub('cfg');sub('recipes');sub('days',r=>{const c=new Date();c.setDate(c.getDate()-14);return r.where('date','>=',dkey(c))});sub('weights',r=>r.orderBy('date','desc').limit(60));
   switchFamily();
  }catch(e){}
 }
@@ -698,7 +725,7 @@ function rToday(){
  <button class="ring" data-a="go" data-x="move">${ring(d.move||0,gm,'var(--leaf)')}<div><b>${d.move||0} из ${gm}</b><span>минут движения</span></div></button>`;
  $('#t-onb').innerHTML=S.cfg.profile?'':`<div class="tip" style="margin-top:20px"><h3>Заполни профиль — 2 минуты</h3><p style="margin-top:8px">Цели, лекарства, что ты не ешь и график работы. Тогда подсказки и рецепты подстроятся под тебя.</p><button class="pri" data-a="go" data-x="profile">Открыть профиль</button></div>`;
  $('#t-meals').innerHTML=MEALS.map(([k,lab])=>{
-  const m=d.meals?.[k]||{},r=R.find(x=>x.id===m.r);
+  const m=d.meals?.[k]||{},r=RR().find(x=>x.id===m.r);
   return `<article class="meal ${m.e?'done':''}"><button class="eat" data-a="eat" data-x="${k}" aria-pressed="${!!m.e}" aria-label="${lab}: ${m.e?'съедено':'отметить, что съедено'}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="mb">
   <div class="ml">${lab}${m.e?' · съедено':''}</div>
   <p class="rname">${r?esc(r.n):'<span class="mute">Пока не выбрано</span>'}</p>
@@ -725,27 +752,28 @@ function rToday(){
 function recipeCard(r){
  const miss=missing(r);
  const ing=r.need.map(g=>{const ok=sat(g),ids=opts(g);return `<li class="${ok?'ok':'no'}">${esc(ok?nm(ids.find(have)):ids.slice(0,3).map(nm).join(' / '))}</li>`}).join('');
- const o=r.opt.filter(x=>!DIS.has(x)),oh=o.filter(have).map(nm),on=o.filter(x=>!have(x)).map(nm);
- const tags=[...(r.t<=10?['quick']:[]),...r.tags].map(t=>`<span class="tag t-${t}">${TAGN[t]}</span>`).join('');
+ const o=(r.opt||[]).filter(x=>!DIS.has(x)),oh=o.filter(have).map(nm),on=o.filter(x=>!have(x)).map(nm);
+ const tags=[...(r.mine?['mine']:[]),...(r.t<=10?['quick']:[]),...(r.tags||[])].map(t=>`<span class="tag t-${t}">${TAGN[t]}</span>`).join('');
  const plan=pickFor?`<button class="sm pri" data-a="plan" data-x="${r.id}:${pickFor}">На ${MEALS.find(m=>m[0]===pickFor)[1].toLowerCase()}</button>`:MEALS.filter(([k])=>r.m.includes(k)).map(([k,l])=>`<button class="sm" data-a="plan" data-x="${r.id}:${k}">${l}</button>`).join('');
  return `<article class="rc"><div class="rt"><h3>${esc(r.n)}</h3><span class="tm">${r.t} мин</span></div>
- <div class="tags">${tags}</div><ul class="ing">${ing}</ul>
+ <div class="tags">${tags}</div><ul class="ing">${ing}${(r.extra||[]).map(x=>`<li class="ex">${esc(x)}</li>`).join('')}</ul>
  ${oh.length||on.length?`<p class="opt">${oh.length?'Добавь: '+esc(oh.join(', ')):''}${oh.length&&on.length?' · ':''}${on.length?'по желанию: '+esc(on.join(', ')):''}</p>`:''}
- <details><summary>Как готовить</summary><ol>${r.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
- <div class="ra">${plan}${miss.length?`<button class="sm ghost" data-a="tobuy" data-x="${r.id}">Недостающее в покупки</button>`:''}</div></article>`;
+ <details><summary>Как готовить</summary><ol>${(r.st||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details>
+ <div class="ra">${plan}${miss.length?`<button class="sm ghost" data-a="tobuy" data-x="${esc(r.id)}">Недостающее в покупки</button>`:''}${r.mine?`<button class="sm ghost" data-a="rfedit" data-x="${esc(r.id)}">Изменить</button><button class="sm ghost" data-a="rfdel" data-x="${esc(r.id)}">Удалить</button>`:''}</div></article>`;
 }
 function rCook(){
  $('#c-pick').innerHTML=pickFor?`<div class="tip" style="margin:12px 0 6px">Выбираешь блюдо на <b>${MEALS.find(m=>m[0]===pickFor)[1].toLowerCase()}</b>${pickDate&&pickDate!==dkey()?', '+esc(new Date(pickDate+'T12:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})):', сегодня'}. <button class="link" data-a="unpick">Отменить</button></div>`:'';
  $('#c-meal').innerHTML=[['all','Все'],['b','Завтрак'],['ld','Обед и ужин']].map(([k,l])=>`<button data-a="fmeal" data-x="${k}" aria-pressed="${F.meal===k}">${l}</button>`).join('');
- $('#c-tag').innerHTML=[['','Любые'],['quick','До 10 минут'],['nocook','Без готовки'],['iron','С железом'],['prep','Впрок на несколько дней']].map(([k,l])=>`<button data-a="ftag" data-x="${k}" aria-pressed="${F.tag===k}">${l}</button>`).join('');
- let list=R.filter(r=>!blocked(r)&&(F.meal==='all'||[...F.meal].some(c=>r.m.includes(c))));
- if(F.tag)list=list.filter(r=>F.tag==='quick'?r.t<=10:r.tags.includes(F.tag));
+ $('#c-tag').innerHTML=[['','Любые'],['quick','До 10 минут'],['nocook','Без готовки'],['iron','С железом'],['prep','Впрок на несколько дней'],['mine','Мои рецепты']].map(([k,l])=>`<button data-a="ftag" data-x="${k}" aria-pressed="${F.tag===k}">${l}</button>`).join('');
+ let list=RR().filter(r=>!blocked(r)&&(F.meal==='all'||[...F.meal].some(c=>r.m.includes(c))));
+ if(F.tag)list=list.filter(r=>F.tag==='quick'?r.t<=10:F.tag==='mine'?r.mine:(r.tags||[]).includes(F.tag));
+ if(F.tag==='mine'&&!list.length){$('#c-list').innerHTML=`<div class="empty sec" style="margin-top:12px"><h3>Своих рецептов пока нет</h3><p class="mute" style="margin-top:8px">Добавь любимое блюдо — оно будет участвовать в подборе и в меню на неделю.</p><button class="pri" data-a="rfnew">+ Свой рецепт</button></div>`;return}
  list=list.map(r=>({r,k:missing(r).length})).sort((a,b)=>a.k-b.k||a.r.t-b.r.t);
- const now=list.filter(x=>!x.k),near=list.filter(x=>x.k&&x.k<=2),far=list.filter(x=>x.k>2);
+ const mineOnly=F.tag==='mine',now=list.filter(x=>!x.k||mineOnly),near=mineOnly?[]:list.filter(x=>x.k&&x.k<=2),far=mineOnly?[]:list.filter(x=>x.k>2);
  const pc=Object.values(S.pantry).filter(p=>p.qty>0).length;
  let h='';
  if(!pc)h+=`<div class="empty sec" style="margin:12px 0"><h3>Сначала отметь, что есть дома</h3><p class="mute" style="margin-top:8px">Тогда здесь появится «Можно приготовить сейчас».</p><button class="pri" data-a="go" data-x="pantry">Отметить продукты</button></div>`;
- if(now.length)h+=`<div class="hd"><h2>Можно приготовить сейчас</h2><span class="mute">${now.length}</span></div><div class="rgrid">${now.map(x=>recipeCard(x.r)).join('')}</div>`;
+ if(now.length)h+=`<div class="hd"><h2>${mineOnly?'Мои рецепты':'Можно приготовить сейчас'}</h2><span class="mute">${now.length}</span></div><div class="rgrid">${now.map(x=>recipeCard(x.r)).join('')}</div>`;
  if(near.length)h+=`<div class="hd"><h2>Не хватает 1–2 продуктов</h2><span class="mute">${near.length}</span></div><div class="rgrid">${near.map(x=>recipeCard(x.r)).join('')}</div>`;
  if(far.length)h+=`<details class="sec"><summary><h2 style="margin:0">Остальные рецепты · ${far.length}</h2></summary><div class="rgrid" style="margin-top:12px">${far.map(x=>recipeCard(x.r)).join('')}</div></details>`;
  if(!list.length)h+=`<p class="mute">Под эти фильтры рецептов нет.</p>`;
@@ -754,17 +782,17 @@ function rCook(){
 
 // ---------- Меню на неделю ----------
 const weekDays=off=>{const m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7)+7*off);return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d})};
-function weekNeed(){const tk=dkey(),need=new Set();weekDays(WOFF).forEach(dt=>{const k=dkey(dt),d=day(k);if(k<tk)return;MEALS.forEach(([m])=>{const s=d.meals?.[m]||{},r=R.find(x=>x.id===s.r);if(r&&!s.e)missing(r).forEach(g=>{const o=opts(g);if(o.length&&!S.shop[o[0]])need.add(o[0])})})});return [...need]}
+function weekNeed(){const tk=dkey(),need=new Set();weekDays(WOFF).forEach(dt=>{const k=dkey(dt),d=day(k);if(k<tk)return;MEALS.forEach(([m])=>{const s=d.meals?.[m]||{},r=RR().find(x=>x.id===s.r);if(r&&!s.e)missing(r).forEach(g=>{const o=opts(g);if(o.length&&!S.shop[o[0]])need.add(o[0])})})});return [...need]}
 function rPlan(){
  const days=weekDays(WOFF),tk=dkey(),fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
  $('#w-title').textContent=(['Прошлая неделя','Эта неделя','Следующая неделя'][WOFF+1]||'Через '+WOFF+' недели')+' · '+fmt(days[0])+' – '+fmt(days[6]);
  let planned=0,iron=0;
- days.forEach(dt=>{const d=day(dkey(dt));MEALS.forEach(([m])=>{const r=R.find(x=>x.id===d.meals?.[m]?.r);if(r){planned++;if(r.tags.includes('iron'))iron++}})});
+ days.forEach(dt=>{const d=day(dkey(dt));MEALS.forEach(([m])=>{const r=RR().find(x=>x.id===d.meals?.[m]?.r);if(r){planned++;if(r.tags.includes('iron'))iron++}})});
  const need=weekNeed();
  $('#w-sum').innerHTML=[[planned+' из 21','запланировано'],[iron,'блюд с железом'],[need.length,'докупить']].map(([b,t])=>`<div class="stat"><b>${b}</b><span>${t}</span></div>`).join('');
  $('#w-act').innerHTML=`<button class="pri" data-a="wfill">Заполнить пустое автоматически</button>${need.length?`<button class="soft" data-a="wshop">Докупить для меню (${need.length})</button>`:''}${planned?`<button class="ghost" data-a="wclear">Очистить</button>`:''}`;
  $('#w-grid').innerHTML=days.map(dt=>{const k=dkey(dt),d=day(k),past=k<tk,td=k===tk,wd=dt.toLocaleDateString('ru-RU',{weekday:'long'});
-  return `<article class="dcard ${td?'today':''} ${past?'past':''}"><div class="dh"><b>${esc(wd[0].toUpperCase()+wd.slice(1))}</b><span class="mute">${td?'сегодня':esc(dt.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</span></div>${MEALS.map(([m,lab])=>{const s=d.meals?.[m]||{},r=R.find(x=>x.id===s.r);
+  return `<article class="dcard ${td?'today':''} ${past?'past':''}"><div class="dh"><b>${esc(wd[0].toUpperCase()+wd.slice(1))}</b><span class="mute">${td?'сегодня':esc(dt.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</span></div>${MEALS.map(([m,lab])=>{const s=d.meals?.[m]||{},r=RR().find(x=>x.id===s.r);
    return `<div class="slot"><span class="sl">${lab}</span>${r?`<span class="sn">${s.e?'✓ ':''}${esc(r.n)}${r.tags.includes('prep')&&!past&&m!=='b'?` <button class="rep" data-a="wrep" data-x="${k}|${m}">+ на завтра</button>`:''}</span><button class="x" data-a="wdel" data-x="${k}|${m}" aria-label="Убрать">✕</button>`:`<button class="add" data-a="ppick" data-x="${k}|${m}">+ Выбрать</button>`}</div>`}).join('')}</article>`}).join('');
 }
 function autofill(){
@@ -775,7 +803,7 @@ function autofill(){
  days.forEach((dt,i)=>{const k=dkey(dt);if(k<tk)return;const we=dt.getDay()===0||dt.getDay()===6;
   MEALS.forEach(([m])=>{const d=get(k);if(d.meals[m]?.r||d.meals[m]?.e)return;
    let best=null,bs=1e9;
-   R.filter(r=>!blocked(r)&&r.m.includes(m)).forEach(r=>{const sc=missing(r).length*2+(used[r.id]||0)*4-(r.tags.includes('iron')?1.5:0)+(!we&&r.t>25?4:0)-(we&&r.tags.includes('prep')?1:0)+Math.random()*1.5;if(sc<bs){bs=sc;best=r}});
+   RR().filter(r=>!blocked(r)&&r.m.includes(m)).forEach(r=>{const sc=missing(r).length*2+(used[r.id]||0)*4-(r.tags.includes('iron')?1.5:0)+(!we&&r.t>25?4:0)-(we&&r.tags.includes('prep')?1:0)+Math.random()*1.5;if(sc<bs){bs=sc;best=r}});
    if(!best)return;
    d.meals[m]={...(d.meals[m]||{}),r:best.id};used[best.id]=(used[best.id]||0)+1;n++;
    if(best.tags.includes('prep')&&m!=='b'&&days[i+1]){const d2=get(dkey(days[i+1]));if(!d2.meals.l?.r&&!d2.meals.l?.e){d2.meals.l={...(d2.meals.l||{}),r:best.id};used[best.id]++;n++}}
@@ -825,7 +853,7 @@ function rShop(){
 function rSweet(){
  let h=`<div class="q"><p style="font-size:18px">Сладкое не запрещено — его советуют есть на десерт после полноценной еды, а не вместо обеда или ужина.</p><p style="font-size:20px;font-weight:800;margin-top:14px">Нормальная еда была за последние 3 часа?</p><div class="row" style="margin-top:12px"><button data-a="sw" data-x="yes" aria-pressed="${sw==='yes'}">Да</button><button class="alt" data-a="sw" data-x="no" aria-pressed="${sw==='no'}">Нет или не помню</button></div></div>`;
  if(sw==='no'){
-  const q=R.filter(r=>!blocked(r)&&r.t<=10&&!missing(r).length).slice(0,3);
+  const q=RR().filter(r=>!blocked(r)&&r.t<=10&&!missing(r).length).slice(0,3);
   h+=`<div class="hd"><h2>Сначала быстрая нормальная еда, потом десерт</h2></div><p class="mute">Когда голодно, сладкое не насыщает и хочется ещё. 5–10 минут — и потом можно спокойно съесть десерт.</p>`+(q.length?`<div class="rgrid">${q.map(recipeCard).join('')}</div>`:`<div class="tip"><b>Ничего не нужно готовить:</b> творог или йогурт с фруктом, хлеб с сыром и огурцом, варёное яйцо. Отметь продукты в «Дома» — буду предлагать точнее.</div>`);
  }
  if(sw==='yes'){
@@ -931,13 +959,13 @@ async function ai(){
   if(typeof s.json==='function')r=await s.json(prompt,{modelTier:'quick'});
   else{const o=await s(prompt,{modelTier:'quick'});r=JSON.parse((o.text.match(/\{[\s\S]*\}/)||['{}'])[0])}
   const arr=a=>Array.isArray(a)?a:[];
-  box.innerHTML=`<div class="rt"><h3></h3><span class="tm"></span></div><p class="opt" id="ai-pl"></p><ul class="ing" id="ai-in"></ul><ol id="ai-st"></ol><div class="ra" style="margin-top:10px"><button class="sm" data-a="ai">Другой вариант</button><button class="sm ghost" data-a="aibuy">Недостающее в покупки</button></div>`;
+  box.innerHTML=`<div class="rt"><h3></h3><span class="tm"></span></div><p class="opt" id="ai-pl"></p><ul class="ing" id="ai-in"></ul><ol id="ai-st"></ol><div class="ra" style="margin-top:10px"><button class="sm" data-a="ai">Другой вариант</button><button class="sm soft" data-a="aisave">Сохранить в мои рецепты</button><button class="sm ghost" data-a="aibuy">Недостающее в покупки</button></div>`;
   box.querySelector('h3').textContent=r.title||'Идея блюда';
   box.querySelector('.tm').textContent=r.minutes?r.minutes+' мин':'';
   $('#ai-pl').textContent=r.plate||'';
   arr(r.ingredients).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('#ai-in').appendChild(li)});
   arr(r.steps).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('#ai-st').appendChild(li)});
-  window._aiMiss=arr(r.missing).map(String);
+  window._aiMiss=arr(r.missing).map(String);window._aiLast={n:String(r.title||'Идея блюда'),t:+r.minutes||15,ing:arr(r.ingredients).map(String),st:arr(r.steps).map(String),m:pickFor||(new Date().getHours()<11?'b':'ld')};
   box.querySelector('[data-a=aibuy]').hidden=!window._aiMiss.length;
  }catch(e){box.textContent=e?.code==='not_granted'?'Доступ к Claude не разрешён.':'Не получилось придумать сейчас — попробуй чуть позже.';if(e?.code==='not_granted')$('#aiBtn').hidden=true}
 }
@@ -947,14 +975,46 @@ let toastT=null,toastFn=null;
 function toast(msg,label,fn){const el=$('#toast');toastFn=fn||null;el.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;el.appendChild(sp);if(label&&fn){const b=document.createElement('button');b.textContent=label;b.dataset.a='toastgo';el.appendChild(b)}el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3200)}
 const shopCount=f=>{const before=Object.keys(S.shop).length;f();const n=Object.keys(S.shop).length-before;toast(n?`Добавлено в покупки: ${n}`:'Это уже есть в списке покупок','Открыть',()=>{location.hash='shop'})};
 
+// ---------- свои рецепты ----------
+let RF=null;
+const ingFromText=t=>{t=String(t).trim();if(!t)return null;const c=C.find(c=>c[1].toLowerCase()===t.toLowerCase());if(c)return{id:c[0]};
+ const tl=t.toLowerCase().replace(/ё/g,'е');let best=null,bs=0;
+ C.forEach(([id,n])=>{let sc=(KW[id]||[]).filter(k=>tl.includes(k.replace(/ё/g,'е'))).length;sc+=n.toLowerCase().replace(/ё/g,'е').split(/[\s(),/.…]+/).filter(x=>x.length>=3).filter(x=>tl.includes(x.slice(0,Math.max(4,x.length-2)))).length;if(sc>bs){bs=sc;best=id}});
+ return best?{id:best}:{ex:t}};
+function rfOpen(r){
+ RF=r?{id:r.id,m:new Set(r.m),need:[...r.need],extra:[...(r.extra||[])],p:new Set(r.p),tags:new Set(r.tags||[])}:{id:null,m:new Set(['l','d']),need:[],extra:[],p:new Set(),tags:new Set()};
+ $('#rf-title').textContent=r?'Изменить рецепт':'Свой рецепт';
+ $('#rf-n').value=r?r.n:'';$('#rf-t').value=r?r.t:'';$('#rf-st').value=r?(r.st||[]).join('\n'):'';$('#rf-ing').value='';$('#rf-err').textContent='';
+ $('#rform').hidden=false;rfDraw();setTimeout(()=>$('#rf-n').focus(),50);
+}
+function rfDraw(){
+ if(!RF)return;
+ $('#rf-m').innerHTML=MEALS.map(([k,l])=>`<button class="sm" data-a="rfm" data-x="${k}" aria-pressed="${RF.m.has(k)}">${l}</button>`).join('');
+ $('#rf-ings').innerHTML=RF.need.map((id,i)=>`<button class="sm" data-a="rfingdel" data-x="n${i}" aria-label="Убрать ${esc(nm(id))}">${esc(nm(id))}</button>`).join('')+RF.extra.map((x,i)=>`<button class="sm ex" data-a="rfingdel" data-x="e${i}" title="Нет в списке продуктов — не учитывается в подборе">${esc(x)}</button>`).join('')||'<span class="mute" style="font-size:14px">Пока пусто</span>';
+ $('#rf-p').innerHTML=['v','p','c'].map(k=>`<button class="sm" data-a="rfp" data-x="${k}" aria-pressed="${RF.p.has(k)}">${PL[k]}</button>`).join('');
+ $('#rf-tg').innerHTML=[['nocook','Без готовки'],['prep','Впрок'],['iron','С железом']].map(([k,l])=>`<button class="sm" data-a="rftg" data-x="${k}" aria-pressed="${RF.tags.has(k)}">${l}</button>`).join('');
+}
+function rfAddIng(){const v=$('#rf-ing').value;$('#rf-ing').value='';const g=ingFromText(v);if(!g)return;
+ if(g.id){if(!RF.need.includes(g.id))RF.need.push(g.id);const cat=CI[g.id].cat;if(cat==='veg')RF.p.add('v');if(cat==='prot')RF.p.add('p');if(cat==='carb')RF.p.add('c')}else if(!RF.extra.includes(g.ex))RF.extra.push(g.ex);rfDraw()}
+function rfSave(){
+ const n=$('#rf-n').value.trim();
+ if(!n){$('#rf-err').textContent='Напиши название.';return}
+ if(!RF.need.length&&!RF.extra.length){$('#rf-err').textContent='Добавь хотя бы один ингредиент.';return}
+ const id=RF.id||'u'+Date.now();
+ const r={id,n,m:[...RF.m].join('')||'ld',t:Math.max(1,parseInt($('#rf-t').value)||15),need:RF.need,opt:[],extra:RF.extra,p:[...RF.p].join('')||'v',tags:[...RF.tags],st:$('#rf-st').value.split('\n').map(x=>x.trim()).filter(Boolean),mine:true};
+ const isNew=!RF.id;RF=null;$('#rform').hidden=true;save('recipes',id,r);
+ toast(isNew?'Рецепт сохранён':'Рецепт обновлён','Показать',()=>{F={meal:'all',tag:'mine'};location.hash='cook';render()});
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rform').hidden){RF=null;$('#rform').hidden=true}});
+
 // ---------- действия ----------
 const A={
  go:x=>{location.hash=x},
  pick:k=>{pickDate=null;pickFor=k;F.meal=k==='b'?'b':'ld';location.hash='cook';render()},
  prep:()=>{pickFor=null;F={meal:'all',tag:'prep'};location.hash='cook';render()},
  unpick:()=>{const back=pickDate;pickFor=null;pickDate=null;if(back)location.hash='plan';else render()},
- plan:x=>{const [rid,k]=x.split(':');const r=R.find(r=>r.id===rid);const dk=pickDate||dkey(),back=pickDate?'plan':'today';pickDate=null;setDayK(dk,d=>{d.meals[k]={...(d.meals[k]||{}),r:rid,pl:Object.fromEntries([...r.p].map(s=>[s,true]))}});pickFor=null;location.hash=back;toast(`${MEALS.find(m=>m[0]===k)[1]}: ${r.n}`)},
- eat:k=>setDay(d=>{const m=d.meals[k]=d.meals[k]||{};m.e=!m.e;if(m.e&&!m.pl){const r=R.find(r=>r.id===m.r);if(r)m.pl=Object.fromEntries([...r.p].map(s=>[s,true]))}if(m.e)setTimeout(()=>toast(m.pl?'Отмечено! Тарелка дня обновилась':'Отмечено! Отметь, что было на тарелке'),0)}),
+ plan:x=>{const [rid,k]=x.split(':');const r=RR().find(r=>r.id===rid);const dk=pickDate||dkey(),back=pickDate?'plan':'today';pickDate=null;setDayK(dk,d=>{d.meals[k]={...(d.meals[k]||{}),r:rid,pl:Object.fromEntries([...r.p].map(s=>[s,true]))}});pickFor=null;location.hash=back;toast(`${MEALS.find(m=>m[0]===k)[1]}: ${r.n}`)},
+ eat:k=>setDay(d=>{const m=d.meals[k]=d.meals[k]||{};m.e=!m.e;if(m.e&&!m.pl){const r=RR().find(r=>r.id===m.r);if(r)m.pl=Object.fromEntries([...r.p].map(s=>[s,true]))}if(m.e)setTimeout(()=>toast(m.pl?'Отмечено! Тарелка дня обновилась':'Отмечено! Отметь, что было на тарелке'),0)}),
  pl:x=>setDay(d=>{const m=d.meals[x[0]]=d.meals[x[0]]||{};m.pl=m.pl||{};m.pl[x[1]]=!m.pl[x[1]]}),
  water:x=>setDay(d=>{const n=+x;d.water=d.water===n?n-1:n}),
  move5:()=>{setDay(d=>{d.move=(d.move||0)+5});toast('+5 минут движения, отлично!')},
@@ -965,7 +1025,7 @@ const A={
  tip:()=>{const el=$('#t-tip p');const i=(TIPS.indexOf(el.textContent)+1)%TIPS.length;el.textContent=TIPS[i]},
  fmeal:x=>{F.meal=x;render()},
  ftag:x=>{F.tag=x;render()},
- tobuy:x=>{const r=R.find(r=>r.id===x);shopCount(()=>missing(r).forEach(g=>addShop('',opts(g)[0])))},
+ tobuy:x=>{const r=RR().find(r=>r.id===x);shopCount(()=>missing(r).forEach(g=>addShop('',opts(g)[0])))},
  swbuy:x=>{shopCount(()=>SW[+x].need.filter(g=>!sat(g)).forEach(g=>addShop('',opts(g)[0])))},
  aibuy:()=>{shopCount(()=>(window._aiMiss||[]).forEach(n=>addShop(n)))},
  pq:x=>{addPantry(CI[x].n);toast('Добавлено: '+CI[x].n)},
@@ -986,6 +1046,17 @@ const A={
  wstop:()=>{const m=Math.floor(elapsed()/60);clearInterval(P.t);P=null;if(m)setDay(d=>{d.move=(d.move||0)+m});drawP()},
  wclose:()=>{P=null;drawP()},
  ai:()=>ai(),
+ rfnew:()=>rfOpen(null),
+ rfedit:x=>rfOpen(S.recipes[x]),
+ rfdel:x=>{const old=S.recipes[x];save('recipes',x,null);toast('Рецепт удалён','Вернуть',()=>save('recipes',x,old))},
+ rfclose:()=>{RF=null;$('#rform').hidden=true},
+ rfsave:()=>rfSave(),
+ rfm:x=>{RF.m.has(x)?RF.m.delete(x):RF.m.add(x);rfDraw()},
+ rfp:x=>{RF.p.has(x)?RF.p.delete(x):RF.p.add(x);rfDraw()},
+ rftg:x=>{RF.tags.has(x)?RF.tags.delete(x):RF.tags.add(x);rfDraw()},
+ rfingdel:x=>{const i=+x.slice(1);if(x[0]==='n')RF.need.splice(i,1);else RF.extra.splice(i,1);rfDraw()},
+ aisave:()=>{const a=window._aiLast;if(!a)return;const need=[],extra=[],p=new Set();a.ing.forEach(t=>{const g=ingFromText(t);if(!g)return;if(g.id){if(!need.includes(g.id))need.push(g.id);const cat=CI[g.id].cat;if(cat==='veg')p.add('v');if(cat==='prot')p.add('p');if(cat==='carb')p.add('c')}else extra.push(g.ex)});
+  const id='u'+Date.now();save('recipes',id,{id,n:a.n,m:a.m,t:a.t,need,opt:[],extra,p:[...p].join('')||'v',tags:[],st:a.st,mine:true});toast('Сохранено в «Мои рецепты»','Изменить',()=>rfOpen(S.recipes[id]))},
  wk:x=>{WOFF=Math.max(-1,Math.min(3,WOFF+(+x)));render()},
  ppick:x=>{const [k,m]=x.split('|');pickDate=k;pickFor=m;F.meal=m==='b'?'b':'ld';location.hash='cook';render()},
  wdel:x=>{const [k,m]=x.split('|');setDayK(k,d=>{d.meals[m]={...(d.meals[m]||{})};delete d.meals[m].r;if(!d.meals[m].e)delete d.meals[m].pl})},
@@ -1016,6 +1087,7 @@ document.addEventListener('submit',e=>{
  if(id==='h-form'){const n=$('#h-in').value.trim();if(!n)return;saveMain({habits:[...habits(),{id:'h'+Date.now(),n}]});$('#h-in').value=''}
  if(id==='med-form'){const n=$('#med-n').value.trim();if(!n)return;saveProf({meds:[...(pf().meds||[]),{n,t:$('#med-t').value}]});$('#med-n').value='';$('#med-t').value=''}
  if(id==='fc-form'){const v=$('#fc-in').value;$('#fc-in').blur();famCreate(v)}
+ if(id==='rf-ingf'){rfAddIng();$('#rf-ing').focus()}
  if(id==='fj-form'){const v=$('#fj-in').value;$('#fj-in').blur();famJoin(v)}
 });
 $('#catList').innerHTML=C.map(c=>`<option value="${esc(c[1])}"></option>`).join('');
